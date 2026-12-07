@@ -1,3 +1,13 @@
+VERSION 1.12.0
+-------------
+
+BUG FIXES
+
+    o UCSC_dbselect() returns INT UNSIGNED columns (e.g. txStart or chromEnd)
+      as integer vectors again. RMariaDB >= 1.4.0 returns them as numeric
+      vectors, which broke txdbmaker::makeTxDbFromUCSC() (@LiNk-NY).
+
+
 VERSION 1.10.0
 -------------
 

@@ -55,6 +55,35 @@
     df
 }
 
+### Starting with RMariaDB 1.4.0, columns of type INT UNSIGNED are returned
+### as numeric vectors instead of integer vectors. UCSC uses this type for
+### genomic positions (e.g. txStart, chromEnd) so we turn these columns back
+### into integer vectors, as long as all their values fit.
+### Note that RMariaDB doesn't let us tell an INT UNSIGNED column apart
+### from a FLOAT or DOUBLE column so we need to ask the server.
+.fix_RMariaDB_int_unsigned <- function(df, dbconn, from)
+{
+    idx <- which(vapply(df, is.double, logical(1)))
+    ## Only query the server if there's something to fix and 'from' is
+    ## a plain table name (e.g. not a JOIN).
+    if (length(idx) == 0L || !grepl("^[A-Za-z0-9_]+$", from))
+        return(df)
+    ## 'from' is passed as a bound parameter, never pasted into the SQL.
+    SQL <- paste("SELECT column_name FROM information_schema.columns",
+                 "WHERE table_schema=DATABASE() AND table_name=?",
+                 "AND column_type LIKE 'int%unsigned'")
+    int_unsigned_cols <- DBI::dbGetQuery(dbconn, SQL, params=list(from))[[1L]]
+    idx <- idx[names(df)[idx] %in% int_unsigned_cols]
+    df[idx] <- lapply(df[idx],
+        function(col) {
+            if (all(is.na(col) | col <= .Machine$integer.max))
+                col <- as.integer(col)
+            col
+        }
+    )
+    df
+}
+
 .unmangle_RMariaDB_colnames <- function(colnames)
 {
     stopifnot(is.character(colnames))
@@ -103,6 +132,7 @@ UCSC_dbselect <- function(dbname, from, columns=NULL, where=NULL, MoreSQL=NULL,
     ## Undo some of the unfortunate things RMariaDB does to the result.
     ans <- .fix_RMariaDB_blobs(ans, try.blob.as.list=try.blob.as.list)
     colnames(ans) <- .unmangle_RMariaDB_colnames(colnames(ans))
+    ans <- .fix_RMariaDB_int_unsigned(ans, dbconn, from)
     ans
 }
 
