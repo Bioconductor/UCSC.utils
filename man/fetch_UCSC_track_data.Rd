@@ -65,11 +65,13 @@ stopifnot(
 ## But the two data frames are not identical:
 identical(gorGor6_gap_data, gorGor6_gap_data2)  # FALSE!
 
-## However, they have the same content. Ony reason they're not
-## identical is because their rows are not in the same order.
-## Let's reorder the rows in the two data frames by genomic location,
-## that is, first by chromosome, then by chromStart, and finally
-## by chromEnd:
+## However, they have the same content. Two reasons why they're not
+## identical:
+
+## 1. The rows in 'gorGor6_gap_data' and 'gorGor6_gap_data2' are not
+##    in the same order. Let's reorder the rows in the two data frames
+##    by genomic location, that is, first by chromosome, then by
+##    chromStart, and finally by chromEnd:
 sort_rows <- function(gap_data) {
   oo <- order(gap_data$chrom, gap_data$chromStart, gap_data$chromEnd)
   gap_data <- gap_data[oo, ]
@@ -79,6 +81,16 @@ sort_rows <- function(gap_data) {
 
 gorGor6_gap_data <- sort_rows(gorGor6_gap_data)
 gorGor6_gap_data2 <- sort_rows(gorGor6_gap_data2)
+
+## 2. Some columns in 'gorGor6_gap_data' are of type "integer" while
+##    they are of type "double" in 'gorGor6_gap_data2':
+sapply(gorGor6_gap_data, typeof)
+sapply(gorGor6_gap_data2, typeof)
+
+## Let's fix that:
+storage.mode(gorGor6_gap_data$chromStart) <- "double"
+storage.mode(gorGor6_gap_data$chromEnd)   <- "double"
+storage.mode(gorGor6_gap_data$size)       <- "double"
 
 ## Now the two data frames are identical:
 stopifnot(identical(gorGor6_gap_data, gorGor6_gap_data2))
